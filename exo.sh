@@ -27,6 +27,7 @@ LOCAL_PROMPT_FILE="${EXO_LOCAL_PROMPT_FILE:-$ROOT_DIR/.exo/exo-profile.md}"
 SANDBOX_IMAGE="${EXO_SANDBOX_IMAGE:-ubuntu:24.04}"
 PROVIDER="${EXO_PROVIDER:-}"
 SELF_REPO_MOUNT_PATH="${EXO_REPO:-/workspace/exo}"
+SELF_REPO_MOUNT_MODE="${EXO_SELF_REPO_MOUNT_MODE:-rw}"
 SELF_MAP_PATH="$SELF_REPO_MOUNT_PATH/exo/SELF.md"
 AGENT_CLI_MOUNT_ROOT="${EXO_AGENT_CLI_ROOT:-}"
 AGENT_CLI_MOUNT_PATH="${EXO_AGENT_CLI_MOUNT:-/agent-cli}"
@@ -160,7 +161,7 @@ Environment overrides:
   EXO_AGENT_CLI_ROOT, EXO_AGENT_CLI_MOUNT,
   EXO_SCHEDULER_BIN, EXO_SCHEDULER_INTERVAL_SECONDS, EXO_ADAPTER_LIMIT,
   EXO_SETUP_ADAPTER, EXO_INITIAL_PROMPT_FILE, EXO_TEMPLATE, EXO_PROFILE,
-  EXO_SKIP_BUILD, EXO_UPSTREAM_MODEL, EXO_USER_NAME
+  EXO_SKIP_BUILD, EXO_UPSTREAM_MODEL, EXO_USER_NAME, EXO_SELF_REPO_MOUNT_MODE
 EOF
 }
 
@@ -644,7 +645,17 @@ ensure_self_repo_mount() {
 
   # Agent-level mounts apply to the shared agent sandbox for every
   # conversation, so adapter conversations see the repo too.
-  exo agent mount add "$AGENT" "$ROOT_DIR" "$SELF_REPO_MOUNT_PATH" --rw >/dev/null
+  local mount_args=(agent mount add "$AGENT" "$ROOT_DIR" "$SELF_REPO_MOUNT_PATH")
+  case "$SELF_REPO_MOUNT_MODE" in
+    rw)
+      mount_args+=(--rw)
+      ;;
+    ro) ;;
+    *)
+      die "EXO_SELF_REPO_MOUNT_MODE must be rw or ro: $SELF_REPO_MOUNT_MODE"
+      ;;
+  esac
+  exo "${mount_args[@]}" >/dev/null
 }
 
 ensure_agent_cli_mount() {

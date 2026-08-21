@@ -1,0 +1,17 @@
+[Unit]
+Description=Exo service guardian (scheduler + adapter runners)
+After=network-online.target docker.service
+Wants=network-online.target
+Requires=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+User=exo
+Environment=HOME=/home/exo
+WorkingDirectory=/home/exo/exo
+ExecStart=/home/exo/exo/exo/scripts/exo-service-guardian start-services
+ExecStop=/home/exo/exo/exo/scripts/exo-service-guardian stop-services
+
+[Install]
+WantedBy=multi-user.target

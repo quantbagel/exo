@@ -1,0 +1,50 @@
+#cloud-config
+# Bootstrap for an always-on exo Slack agent VM (Ubuntu 24.04).
+# Rendered by deploy/provision.sh, which substitutes @SSH_PUBLIC_KEY@,
+# @REPO_URL@, and @REPO_BRANCH@. After boot, copy .env to /home/exo/exo/.env
+# and run: sudo -iu exo /home/exo/exo/deploy/setup-headless.sh
+
+users:
+  - name: exo
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    ssh_authorized_keys:
+      - "@SSH_PUBLIC_KEY@"
+
+package_update: true
+package_upgrade: true
+packages:
+  - git
+  - curl
+  - ca-certificates
+  - build-essential
+  - pkg-config
+  - libssl-dev
+  - ufw
+  - unzip
+  - gettext-base
+  - debian-keyring
+  - debian-archive-keyring
+  - apt-transport-https
+
+runcmd:
+  # Docker (sandbox provider for exo).
+  - curl -fsSL https://get.docker.com | sh
+  - systemctl enable --now docker
+  - usermod -aG docker exo
+  # Caddy (TLS termination for the Slack Events endpoint).
+  - curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/gpg.key' | gpg --dearmor -o /usr/share/keyrings/caddy-stable-archive-keyring.gpg
+  - curl -1sLf 'https://dl.cloudsmith.io/public/caddy/stable/debian.deb.txt' | tee /etc/apt/sources.list.d/caddy-stable.list
+  - apt-get update
+  - apt-get install -y caddy
+  # Firewall: SSH + HTTPS (and HTTP for ACME) only. The adapter's :3939 stays
+  # loopback-only behind Caddy.
+  - ufw allow OpenSSH
+  - ufw allow 80/tcp
+  - ufw allow 443/tcp
+  - ufw --force enable
+  # The running checkout (advances only by fast-forward pulls of merged work)
+  # and the agent's writable development clone.
+  - sudo -iu exo git clone --branch "@REPO_BRANCH@" "@REPO_URL@" /home/exo/exo
+  - sudo -iu exo git clone --branch "@REPO_BRANCH@" "@REPO_URL@" /home/exo/exo-dev
+  - touch /home/exo/.cloud-init-done

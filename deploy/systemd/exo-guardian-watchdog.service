@@ -1,0 +1,11 @@
+[Unit]
+Description=Exo guardian watchdog (restart dead runners)
+After=exo-guardian.service
+
+[Service]
+Type=oneshot
+User=exo
+Environment=HOME=/home/exo
+WorkingDirectory=/home/exo/exo
+# start-services is idempotent: it checks pid files and only starts what died.
+ExecStart=/home/exo/exo/exo/scripts/exo-service-guardian start-services

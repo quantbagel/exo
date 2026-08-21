@@ -1,0 +1,10 @@
+[Unit]
+Description=Exo state backup (.exo, .env, secret-store master key)
+
+[Service]
+Type=oneshot
+User=exo
+Environment=HOME=/home/exo
+WorkingDirectory=/home/exo/exo
+EnvironmentFile=/home/exo/exo/.env
+ExecStart=/home/exo/exo/deploy/backup.sh

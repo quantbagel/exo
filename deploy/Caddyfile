@@ -1,0 +1,11 @@
+# Rendered by deploy/setup-headless.sh (envsubst: $EXO_DOMAIN).
+# TLS via ACME; only the Slack Events path is exposed, everything else is 404.
+$EXO_DOMAIN {
+	@slack path /slack/events
+	handle @slack {
+		reverse_proxy 127.0.0.1:3939
+	}
+	handle {
+		respond 404
+	}
+}

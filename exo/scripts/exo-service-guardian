@@ -23,6 +23,9 @@ SCHEDULER_BIN="${EXO_SCHEDULER_BIN:-$ROOT_DIR/target/debug/exo-scheduler-runner}
 ENV_FILE="${EXO_ENV_FILE:-$ROOT_DIR/.env}"
 SCHEDULER_INTERVAL_SECONDS="${EXO_SCHEDULER_INTERVAL_SECONDS:-10}"
 ADAPTER_LIMIT="${EXO_ADAPTER_LIMIT:-50}"
+PULL_BEFORE_BUILD="${EXO_GUARDIAN_PULL_BEFORE_BUILD:-false}"
+PULL_REMOTE="${EXO_GUARDIAN_PULL_REMOTE:-origin}"
+PULL_BRANCH="${EXO_GUARDIAN_PULL_BRANCH:-main}"
 
 for arg_index in "$@"; do
   if [[ "${previous_arg:-}" == "--config" ]]; then
@@ -65,6 +68,13 @@ Options:
   --build                   For restart-all, build before restarting services
   --help                    Show this help
 
+Environment (also persisted by configure):
+  EXO_GUARDIAN_PULL_BEFORE_BUILD  true to git fetch + merge --ff-only the
+                                  configured remote branch (and reinstall JS
+                                  deps) before every build (default: false)
+  EXO_GUARDIAN_PULL_REMOTE        Remote to pull from (default: origin)
+  EXO_GUARDIAN_PULL_BRANCH        Branch to pull (default: main)
+
 The service guardian owns host-side services only. It never deletes .exo state, adapter
 pairing data, conversations, artifacts, or sandbox records.
 EOF
@@ -96,6 +106,9 @@ write_config() {
     quote_var "ENV_FILE" "$ENV_FILE"
     quote_var "SCHEDULER_INTERVAL_SECONDS" "$SCHEDULER_INTERVAL_SECONDS"
     quote_var "ADAPTER_LIMIT" "$ADAPTER_LIMIT"
+    quote_var "PULL_BEFORE_BUILD" "$PULL_BEFORE_BUILD"
+    quote_var "PULL_REMOTE" "$PULL_REMOTE"
+    quote_var "PULL_BRANCH" "$PULL_BRANCH"
   } >"$CONFIG_FILE"
   echo "Wrote service guardian config: $CONFIG_FILE"
 }
@@ -108,7 +121,31 @@ run_cargo() {
   fi
 }
 
+run_pnpm() {
+  if command -v mise >/dev/null 2>&1; then
+    (cd "$ROOT_DIR" && mise exec -- pnpm "$@")
+  else
+    (cd "$ROOT_DIR" && pnpm "$@")
+  fi
+}
+
+# When pull-before-build is enabled, the running checkout only ever advances to
+# the tip of the configured remote branch, fast-forward only. Combined with a
+# read-only self-repo mount, merged pull requests become the sole path for code
+# changes to reach the running instance.
+pull_self() {
+  if [[ "$PULL_BEFORE_BUILD" != true ]]; then
+    return
+  fi
+  echo "Updating checkout from $PULL_REMOTE/$PULL_BRANCH (fast-forward only)..."
+  git -C "$ROOT_DIR" fetch "$PULL_REMOTE" "$PULL_BRANCH"
+  git -C "$ROOT_DIR" merge --ff-only "$PULL_REMOTE/$PULL_BRANCH"
+  echo "Installing JS dependencies..."
+  run_pnpm install --frozen-lockfile
+}
+
 build_all() {
+  pull_self
   echo "Building exo..."
   run_cargo build -p exo --ignore-rust-version
   echo "Building Exo scheduler runner..."
