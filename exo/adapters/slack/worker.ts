@@ -34,6 +34,7 @@ const allowedChannels = stringArrayOrNull(config.allowedChannels);
 const allowBots = config.allowBots === true;
 const threadReplies = config.threadReplies !== false;
 const progressMode = slackProgressMode(config.progressMode);
+const progressLabel = optionalStringField(config, "progressLabel") ?? "Exo";
 if (trigger !== "all_messages" && trigger !== "mentions_only") {
   throw new Error("Slack trigger must be all_messages or mentions_only");
 }
@@ -334,7 +335,7 @@ async function startSlackUpdateProgress(
         threadTs: progress.threadTs,
         dmUserId: null,
       },
-      "Exo is working...",
+      `${progressLabel} is working...`,
       PROGRESS_START_TIMEOUT_MS,
       slackProgressBlocks(),
     );
@@ -391,7 +392,7 @@ async function startSlackStreamProgress(
       chunks: [
         {
           type: "plan_update",
-          title: "Exo is working",
+          title: `${progressLabel} is working`,
         },
         {
           type: "task_update",
@@ -567,7 +568,7 @@ function slackProgressBlocks(): SlackBlock[] {
     {
       type: "task_card",
       task_id: "exo_response",
-      title: "Exo is working",
+      title: `${progressLabel} is working`,
       status: "in_progress",
       details: {
         type: "rich_text",

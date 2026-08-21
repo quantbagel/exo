@@ -180,6 +180,8 @@ struct SlackAdapterCreationConfig {
     thread_replies: bool,
     progress_mode: SlackProgressMode,
     #[serde(default)]
+    progress_label: Option<String>,
+    #[serde(default)]
     conversation_scope: Option<AdapterConversationScope>,
 }
 
@@ -455,6 +457,7 @@ impl AdapterCreationConfig {
                         "allowBots": config.allow_bots,
                         "threadReplies": config.thread_replies,
                         "progressMode": config.progress_mode.as_str(),
+                        "progressLabel": config.progress_label,
                         "conversationScope": config
                             .conversation_scope
                             .map(|scope| scope.as_str())

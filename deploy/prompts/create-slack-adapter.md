@@ -20,6 +20,7 @@ Otherwise call `create_adapter` with exactly this configuration:
     "allowBots": false,
     "threadReplies": true,
     "progressMode": "$SLACK_PROGRESS_MODE",
+    "progressLabel": "$SLACK_BOT_LABEL",
     "conversationScope": "target"
   }
 }

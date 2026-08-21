@@ -331,6 +331,11 @@ function adapterConfigSchema(): ToolDefinition["parameters"] {
             description:
               "Slack progress UI mode. Use update to post a normal progress message and replace it with the final reply, stream for native threaded Slack streaming, or off to send only final messages.",
           },
+          progressLabel: {
+            type: ["string", "null"],
+            description:
+              'Optional display name used in Slack progress UI text ("<label> is working..."). Defaults to Exo.',
+          },
           conversationScope: {
             type: "string",
             enum: ["adapter", "target"],
