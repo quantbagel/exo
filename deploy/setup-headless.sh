@@ -31,7 +31,7 @@ set -a
 source "$ROOT_DIR/.env"
 set +a
 
-for var in ANTHROPIC_API_KEY EXO_MODEL_ID SLACK_BOT_TOKEN SLACK_SIGNING_SECRET \
+for var in MODEL_API_KEY EXO_MODEL_ID SLACK_BOT_TOKEN SLACK_SIGNING_SECRET \
   SLACK_PROGRESS_MODE AGENT_GITHUB_TOKEN AGENT_GIT_REMOTE AGENT_GIT_NAME \
   AGENT_GIT_EMAIL EXO_DOMAIN EXO_MAX_TOOL_ROUND_TRIPS EXO_MAX_OUTPUT_TOKENS; do
   [[ -n "${!var:-}" ]] || die ".env is missing a value for $var"
@@ -62,9 +62,10 @@ exo_cli() {
   "$ROOT_DIR/target/debug/exo" --env-file-if-exists "$ROOT_DIR/.env" "$@"
 }
 
-step "Model binding ($MODEL_BINDING -> $EXO_MODEL_ID)"
+step "Model binding ($MODEL_BINDING -> $EXO_MODEL_ID${MODEL_BASE_URL:+ @ $MODEL_BASE_URL})"
 EXO_MODEL="$MODEL_BINDING" EXO_UPSTREAM_MODEL="$EXO_MODEL_ID" EXO_SKIP_BUILD=true \
-  "$ROOT_DIR/exo.sh" register-model --secret-name anthropic --secret-env ANTHROPIC_API_KEY
+  "$ROOT_DIR/exo.sh" register-model --secret-name model-api --secret-env MODEL_API_KEY \
+  ${MODEL_BASE_URL:+--base-url "$MODEL_BASE_URL"}
 
 step "Slack secrets (encrypted secret store)"
 exo_cli secret set slack-bot-token --env SLACK_BOT_TOKEN

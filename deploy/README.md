@@ -35,7 +35,11 @@ Slack ──HTTPS──> Caddy (:443, TLS) ──> Slack adapter worker (:3939, 
   (any Ubuntu 24.04 VM from another provider also works — skip provision.sh
   and run cloud-init's steps by hand).
 - A DNS name you control for `EXO_DOMAIN` (A record → VM IP).
-- An Anthropic API key.
+- A model API key. Default provider is [Sail Research](https://sailresearch.com)
+  (OpenAI-compatible, open-weights models; `SAIL_API_KEY` from
+  app.sailresearch.com goes in `MODEL_API_KEY`). Any OpenAI-compatible
+  endpoint works via `MODEL_BASE_URL`, and Anthropic works natively with a
+  `claude*` model id and an empty base URL.
 - A GitHub fork of this repo the agent will evolve, plus a **fine-grained PAT
   scoped to that fork only** (Contents: read/write, Pull requests:
   read/write). Enable branch protection on the deploy branch so the token
@@ -140,8 +144,30 @@ check out the commit recorded in `.exo/backup-git-head`, then run
   credentials of yours. Blast radius = the box + the fork.
 - Backups contain key material — keep the destination private.
 
+## Where compute runs
+
+- **Model inference**: the provider behind `MODEL_BASE_URL` (default Sail).
+- **Harness + task execution**: this VM — the Rust runners and TS harness on
+  the host, the agent's actual work inside Docker sandboxes.
+- **Code**: the GitHub fork; the running checkout only advances via merged
+  PRs, the agent's writable clone lives at `/workspace/dev`.
+- **Tasks/state**: the `.exo/` event log and stores on the VM disk, backed up
+  nightly.
+
+The harness host must be a Docker-capable VM: Sailboxes explicitly do not
+support running containers inside them, so exo's Docker sandbox provider
+cannot run there today.
+
+**Roadmap — Sail-native sandboxes**: exo's sandbox providers were recently
+generalized (exoharness/exo#195, `daytona` is an existing remote provider).
+A `sail` provider that backs each exo sandbox with a Sailbox (created via the
+Sail SDK, checkpoint/sleep when idle, woken on demand) would move task
+execution off this VM onto pay-per-use compute — a well-scoped first
+self-evolution PR for the agent.
+
 ## Cost
 
 The VM is ~€13/mo. Model spend is the real variable: per-turn caps are set via
 `EXO_MAX_TOOL_ROUND_TRIPS` / `EXO_MAX_OUTPUT_TOKENS`, but there is no
-org-level monthly cap in exo — set a spend alert on your Anthropic console.
+org-level monthly cap in exo — set a spend alert on your model provider's
+console.
